@@ -36,3 +36,27 @@ def temporal_cuts(df, test_days=TEST_DAYS, valid_days=VALID_DAYS, n_folds=N_FOLD
         raise ValueError("No hay datos anteriores al primer corte para entrenar.")
 
     return cuts
+
+
+def split_cut(df, a, b, train_days=TRAIN_DAYS, label_horizon=LABEL_HORIZON):
+    """
+    Separa entrenamiento y validación para un corte [a, b).
+
+    Entrenamiento: solicitudes registradas antes de a cuya etiqueta ya se
+    conocía en a (madurez). Con train_days, solo los últimos N días (ventana
+    deslizante). Validación: solicitudes registradas en [a, b).
+
+    Returns: (train, valid) como DataFrames con todas sus columnas.
+    """
+    if "label_ready" in df.columns:
+        ready = df["label_ready"]
+    else:
+        ready = df["created_date"] + label_horizon
+
+    train_mask = (df["created_date"] < a) & (ready <= a)
+    if train_days is not None:
+        train_mask &= df["created_date"] >= a - pd.Timedelta(days=train_days)
+
+    valid_mask = (df["created_date"] >= a) & (df["created_date"] < b)
+
+    return df.loc[train_mask], df.loc[valid_mask]
