@@ -37,3 +37,36 @@ def test_validacion_dentro_del_intervalo(df_enero):
     for _, _, valid, a, b in splits(df_enero):
         assert valid["created_date"].min() >= a
         assert valid["created_date"].max() < b
+
+
+# ------------------------------------------------- Ausencia de solapamiento
+
+def test_train_y_validacion_no_comparten_filas(df_enero):
+    for _, train, valid, _, _ in splits(df_enero):
+        assert train.index.intersection(valid.index).empty
+
+
+def test_entrenamiento_solo_con_el_pasado(df_enero):
+    for _, train, _, a, _ in splits(df_enero):
+        assert train["created_date"].max() < a
+
+
+def test_ventanas_de_validacion_no_se_enciman(df_enero):
+    cortes = list(splits(df_enero))
+    for i, (_, _, valid_i, _, _) in enumerate(cortes):
+        for _, _, valid_j, _, _ in cortes[i + 1:]:
+            assert valid_i.index.intersection(valid_j.index).empty
+
+
+def test_ventanas_consecutivas_sin_huecos(df_enero):
+    cortes = list(splits(df_enero))
+    for (_, _, _, _, b), (_, _, _, a_sig, _) in zip(cortes, cortes[1:]):
+        assert b == a_sig
+
+
+def test_prueba_es_el_ultimo_bloque(df_enero):
+    cortes = list(splits(df_enero))
+    nombre, _, valid, a, b = cortes[-1]
+    assert nombre == "test"
+    assert all(otro_b <= a for _, _, _, _, otro_b in cortes[:-1])
+    assert valid["created_date"].max() == df_enero["created_date"].max()
