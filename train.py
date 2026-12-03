@@ -1,13 +1,11 @@
-from pathlib import Path
-
 import pandas as pd
 from sklearn.base import clone
-from src.config import CAT_FEATURES, NUM_FEATURES, TARGET
-from src.io import Dataset
 from src.models import candidates
-from src.temporal import splits
 
+from src.config import CAT_FEATURES, NUM_FEATURES, RESULTS_DIR, TARGET
 from src.evaluation import confusion_table, metrics
+from src.io import Dataset
+from src.temporal import splits
 
 
 def train():
@@ -48,8 +46,8 @@ def train():
     pred = fitted.predict(va[features])
     final = pd.DataFrame([dict(model=best, **metrics(va[TARGET], pred))])
     cm = confusion_table(va[TARGET], pred)
-    out = Path("results")
-    out.mkdir(exist_ok=True)
+    out = RESULTS_DIR
+    out.mkdir(parents=True, exist_ok=True)
     for name, table in [
         ("cuts", pd.DataFrame(sizes)),
         ("validation", scores),

@@ -10,10 +10,10 @@ import warnings
 import pandas as pd
 
 # Parámetros por defecto de los cortes
-TEST_DAYS = 7        # bloque final reservado para la prueba (una semana completa)
-VALID_DAYS = 5       # días de cada ventana de validación
-N_FOLDS = 3          # número de cortes de validación
-TRAIN_DAYS = None    # None = ventana expansiva; un número = ventana deslizante de N días
+TEST_DAYS = 7  # bloque final reservado para la prueba (una semana completa)
+VALID_DAYS = 5  # días de cada ventana de validación
+N_FOLDS = 3  # número de cortes de validación
+TRAIN_DAYS = None  # None = ventana expansiva; un número = ventana deslizante de N días
 LABEL_HORIZON = pd.Timedelta(hours=24)  # tiempo para conocer P_24h
 
 
@@ -73,8 +73,15 @@ def _check_input(df):
         raise ValueError("La columna 'created_date' debe ser de tipo fecha.")
 
 
-def splits(df, cuts=None, test_days=TEST_DAYS, valid_days=VALID_DAYS,
-           n_folds=N_FOLDS, train_days=TRAIN_DAYS, label_horizon=LABEL_HORIZON):
+def splits(
+    df,
+    cuts=None,
+    test_days=TEST_DAYS,
+    valid_days=VALID_DAYS,
+    n_folds=N_FOLDS,
+    train_days=TRAIN_DAYS,
+    label_horizon=LABEL_HORIZON,
+):
     """
     Genera los cortes temporales uno por uno.
 
@@ -94,8 +101,10 @@ def splits(df, cuts=None, test_days=TEST_DAYS, valid_days=VALID_DAYS,
         if train.empty or valid.empty or train["P_24h"].nunique() != 2:
             raise ValueError(f"Corte {name} insuficiente: revisa fechas o datos.")
         if valid["P_24h"].nunique() != 2:
-            warnings.warn(f"La validación de {name} tiene una sola clase; "
-                          "algunas métricas no serán informativas.")
+            warnings.warn(
+                f"La validación de {name} tiene una sola clase; "
+                "algunas métricas no serán informativas."
+            )
 
         yield name, train, valid, a, b
 
@@ -110,15 +119,17 @@ def cuts_summary(df, **kwargs):
     """
     rows = []
     for name, train, valid, a, b in splits(df, **kwargs):
-        rows.append({
-            "cut": name,
-            "train_start": train["created_date"].min(),
-            "train_end": train["created_date"].max(),
-            "train_n": len(train),
-            "train_pct_p24h": round(train["P_24h"].mean() * 100, 1),
-            "valid_start": a,
-            "valid_end_exclusive": b,
-            "valid_n": len(valid),
-            "valid_pct_p24h": round(valid["P_24h"].mean() * 100, 1),
-        })
+        rows.append(
+            {
+                "cut": name,
+                "train_start": train["created_date"].min(),
+                "train_end": train["created_date"].max(),
+                "train_n": len(train),
+                "train_pct_p24h": round(train["P_24h"].mean() * 100, 1),
+                "valid_start": a,
+                "valid_end_exclusive": b,
+                "valid_n": len(valid),
+                "valid_pct_p24h": round(valid["P_24h"].mean() * 100, 1),
+            }
+        )
     return pd.DataFrame(rows)
