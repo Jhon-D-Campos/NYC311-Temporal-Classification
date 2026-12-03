@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.temporal import splits
+from src.temporal import LABEL_HORIZON, splits
 
 
 @pytest.fixture
@@ -70,3 +70,24 @@ def test_prueba_es_el_ultimo_bloque(df_enero):
     assert nombre == "test"
     assert all(otro_b <= a for _, _, _, _, otro_b in cortes[:-1])
     assert valid["created_date"].max() == df_enero["created_date"].max()
+
+
+# ------------------------------------------------------ Madurez de etiquetas
+
+def test_etiquetas_de_entrenamiento_ya_conocidas(df_enero):
+    for _, train, _, a, _ in splits(df_enero):
+        conocida_en = train["created_date"] + LABEL_HORIZON
+        assert (conocida_en <= a).all()
+
+
+def test_embargo_exacto_de_24_horas(df_enero):
+    for _, train, _, a, _ in splits(df_enero):
+        assert train["created_date"].max() == a - LABEL_HORIZON
+
+
+def test_usa_label_ready_si_existe(df_enero):
+    df = df_enero.copy()
+    df["label_ready"] = df["created_date"] + pd.Timedelta(hours=48)
+    for _, train, _, a, _ in splits(df):
+        assert train["label_ready"].max() <= a
+        assert train["created_date"].max() == a - pd.Timedelta(hours=48)
