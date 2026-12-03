@@ -5,6 +5,8 @@ Cada corte entrena solo con el pasado (y con etiquetas ya conocidas)
 y evalúa con el periodo inmediatamente posterior.
 """
 
+import warnings
+
 import pandas as pd
 
 # Parámetros por defecto de los cortes
@@ -60,3 +62,39 @@ def split_cut(df, a, b, train_days=TRAIN_DAYS, label_horizon=LABEL_HORIZON):
     valid_mask = (df["created_date"] >= a) & (df["created_date"] < b)
 
     return df.loc[train_mask], df.loc[valid_mask]
+
+
+def _check_input(df):
+    """Verifica que df tenga las columnas y tipos que necesita el módulo."""
+    for col in ["created_date", "P_24h"]:
+        if col not in df.columns:
+            raise ValueError(f"Falta la columna '{col}' en los datos.")
+    if not pd.api.types.is_datetime64_any_dtype(df["created_date"]):
+        raise ValueError("La columna 'created_date' debe ser de tipo fecha.")
+
+
+def splits(df, cuts=None, test_days=TEST_DAYS, valid_days=VALID_DAYS,
+           n_folds=N_FOLDS, train_days=TRAIN_DAYS, label_horizon=LABEL_HORIZON):
+    """
+    Genera los cortes temporales uno por uno.
+
+    Si cuts es None, las fechas se calculan con temporal_cuts. También acepta
+    una lista explícita de tuplas (nombre, inicio, fin).
+
+    Yields: (nombre, train, valid, a, b) para fold_1 ... fold_n y al final 'test'.
+    """
+    _check_input(df)
+    if cuts is None:
+        cuts = temporal_cuts(df, test_days, valid_days, n_folds)
+
+    for name, start, end in cuts:
+        a, b = pd.Timestamp(start), pd.Timestamp(end)
+        train, valid = split_cut(df, a, b, train_days, label_horizon)
+
+        if train.empty or valid.empty or train["P_24h"].nunique() != 2:
+            raise ValueError(f"Corte {name} insuficiente: revisa fechas o datos.")
+        if valid["P_24h"].nunique() != 2:
+            warnings.warn(f"La validación de {name} tiene una sola clase; "
+                          "algunas métricas no serán informativas.")
+
+        yield name, train, valid, a, b
