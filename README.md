@@ -1,39 +1,425 @@
-# NYC 311 — Predicción de cierre en menos de 24 horas
+# NYC 311 — Clasificación temporal de solicitudes
 
-## Objetivo y datos
-Clasificar solicitudes al registrarse. NYC 311 es un servicio no destinado a emergencias. Fuente: https://data.cityofnewyork.us/resource/erm2-nwe9.json. Consulta del tema 05: enero de 2025, identificador terminado en 0 (subconjunto no necesariamente representativo). Código base: https://github.com/IvTole/Intro_IA_ML_CUGDL (licencia incluida).
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Tests](https://img.shields.io/badge/tests-50_passed-brightgreen)
+![Ruff](https://img.shields.io/badge/Ruff-passed-brightgreen)
+![ML](https://img.shields.io/badge/Machine-Learning-orange)
 
-P_24h=1 si el cierre ocurre antes de 24 horas; 0 si ocurre a las 24 horas o después, o no consta cierre tras observar al menos 24 horas. Se excluyen fechas inválidas y duraciones negativas; no se excluyen cierres rápidos. Se usa una espera conservadora de 24 horas para conocer todas las etiquetas. La API histórica no garantiza que los campos categóricos no hayan sido modificados posteriormente; asumimos que describen el registro inicial. No se usan fecha de cierre, duración ni identificador como predictores. Hora y día se derivan de la creación.
+## Integrantes del equipo
 
-## Reproducción
-Python 3.12 recomendado. `python -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements.txt`, `python train.py`. Descarga automática con caché local; conservar la misma caché para reproducibilidad. Registrar fecha de descarga y hash de la caché. No publicar tokens.
+- Jhonatan Enrique Díaz Campos
+- Elias Israel Sierra Rangel
+- Osmar Adrián Delgado Camacho
+- Yuli del Carmen Gutiérrez Rodríguez
 
-## Validación temporal
-Ventana expansiva para aprovechar historia; entrenamiento solo con etiquetas maduras al inicio de cada bloque. Fechas locales de Nueva York, fin exclusivo. Imputación, escalado y codificación ajustados únicamente en entrenamiento.
+## 1. Objetivo
 
-| Corte | Inicio validación | Fin exclusivo | N entrenamiento | N validación |
-|---|---|---|---|---|
-| 1 | 09 enero | 14 enero | pendiente | pendiente |
-| 2 | 14 enero | 19 enero | pendiente | pendiente |
-| 3 | 19 enero | 25 enero | pendiente | pendiente |
-| Prueba | 25 enero | 01 febrero | pendiente | pendiente |
+Desarrollar un sistema de clasificación binaria capaz de
+predecir, en el momento del registro de una solicitud de NYC 311,
+si esta será cerrada en menos de 24 horas.
 
-Completar fechas reales de entrenamiento y tamaños desde results/cuts.csv.
+Adicionalmente, se analiza si incrementar la cantidad de datos
+históricos de entrenamiento mejora el rendimiento predictivo.
 
-## Modelos y selección
-Métrica principal predefinida: F1 de clase positiva, equilibra precisión y recall de cierres rápidos; no considera directamente verdaderos negativos, por ello se reporta también balanced accuracy y accuracy. Dummy (clase mayoritaria) referencia sin aprendizaje de características. Logística C=0.1,1,10: eficiente e interpretable, limitada por relaciones lineales en log-odds. Bosque aleatorio: 80 árboles, profundidad 10/20, hojas mínimas 2/10; capta interacciones, mayor costo y riesgo de sobreajuste. Selección por F1 promedio de tres cortes, desempate por orden alfabético; prueba final solo para el ganador.
+## 2. Fuente de datos
 
-## Resultados
-Pendientes de ejecución real. Incorporar tablas completas de results/validation.csv, ranking.csv, test.csv y confusion.csv. No ajustar modelos usando prueba final.
+Los datos se obtienen mediante la API pública de NYC Open Data:
 
-Matriz: filas reales, columnas predichas, orden 0,1. FP: promete cierre rápido pero no ocurre; FN: anticipa demora aunque se cierra rápido. TN y TP: predicciones correctas de demora y rapidez. Interpretar cifras y concluir después de ejecutar.
+- API: https://data.cityofnewyork.us/resource/erm2-nwe9.json
+- Repositorio base: https://github.com/IvTole/Intro_IA_ML_CUGDL
+- Referencia académica: tema 05, procesamiento modular de ML.
 
-## Contribuciones
-| Integrante | Aporte verificado | Commit |
+Se utilizan solicitudes cuyo identificador termina en 0,
+siguiendo el criterio de muestreo del código original.
+Este subconjunto no garantiza representatividad de toda la población.
+
+### Periodos analizados
+
+| Experimento | Inicio | Fin exclusivo | Solicitudes |
+|---|---|---|---:|
+| Enero | 2025-01-01 | 2025-02-01 | 34,803 |
+| Diciembre y enero | 2024-12-01 | 2025-02-01 | 66,261 |
+
+Ambos conjuntos contienen 11 columnas después del procesamiento
+y no presentan identificadores duplicados.
+
+### Distribución de la variable objetivo
+
+| Periodo | Clase 0 | Clase 1 | Total |
+|---|---:|---:|---:|
+| Enero | 14,988 | 19,815 | 34,803 |
+| Diciembre y enero | 29,465 | 36,796 | 66,261 |
+
+## 3. Variable objetivo y características
+
+La variable objetivo P_24h se define de la siguiente manera:
+
+- 1: la solicitud se cierra en menos de 24 horas.
+- 0: se cierra a las 24 horas o después, o no consta
+  cierre después de observar al menos 24 horas.
+
+Se excluyen registros sin fecha válida de creación,
+duraciones negativas y etiquetas que todavía no han madurado.
+Los cierres rápidos se conservan.
+
+### Variables predictoras
+
+| Variable | Tipo |
+|---|---|
+| complaint_type | Categórica |
+| borough | Categórica |
+| open_data_channel_type | Categórica |
+| location_type | Categórica |
+| weekday | Categórica |
+| hour | Numérica |
+
+La hora y el día de la semana se derivan de created_date.
+
+No se utilizan el identificador, la fecha de cierre,
+la duración ni la disponibilidad de la etiqueta como predictores.
+
+## 4. Metodología de validación temporal
+
+Se utiliza una ventana expansiva con tres cortes de validación
+de cinco días y un bloque final de prueba de siete días.
+
+La ventana expansiva permite aprovechar toda la información
+histórica disponible antes de cada corte.
+
+Para evitar fuga temporal, solamente se utilizan solicitudes
+cuyas etiquetas ya están disponibles al inicio de la validación.
+Se aplica una espera conservadora de 24 horas desde su creación.
+
+Las fechas corresponden al horario local de Nueva York.
+Los intervalos incluyen el inicio y excluyen el final.
+
+### Cortes y tamaños reales
+
+| Corte | Inicio evaluación | Fin exclusivo | Train enero | Train ampliado | Evaluación |
+|---|---|---|---:|---:|---:|
+| Fold 1 | 2025-01-10 | 2025-01-15 | 10,374 | 41,832 | 6,053 |
+| Fold 2 | 2025-01-15 | 2025-01-20 | 16,917 | 48,375 | 4,549 |
+| Fold 3 | 2025-01-20 | 2025-01-25 | 21,702 | 53,160 | 4,791 |
+| Test | 2025-01-25 | 2025-02-01 | 27,272 | 58,730 | 6,311 |
+
+El entrenamiento comienza el 1 de enero de 2025 para el
+primer experimento y el 1 de diciembre de 2024 para el segundo.
+
+Se verificó que ambos experimentos tienen los mismos
+identificadores, características y etiquetas en cada conjunto
+de validación y prueba.
+
+Esto permite comparar el efecto de incorporar 31,458 solicitudes
+históricas adicionales bajo condiciones de evaluación equivalentes.
+
+El bloque final de prueba no se utiliza para seleccionar modelos
+ni hiperparámetros.
+
+
+### Madurez de etiquetas para la selección de hiperparámetros
+
+Además del embargo aplicado al entrenamiento de cada corte,
+se exige que las etiquetas de validación estén disponibles
+al inicio del bloque de prueba final (25 de enero de 2025).
+
+En el tercer corte se excluyen 1,220 solicitudes cuyas
+etiquetas todavía no habían madurado en esa fecha.
+
+Por tanto, el tercer corte conserva 4,791 solicitudes
+elegibles de las 6,011 originales. Los intervalos temporales
+se mantienen, pero el conjunto efectivo de validación
+se reduce.
+
+Esta condición se aplica a ambos experimentos.
+Los conjuntos de entrenamiento y prueba permanecen intactos.
+
+## 5. Preprocesamiento
+
+El preprocesamiento se integra en pipelines de scikit-learn:
+
+- Imputación numérica mediante la mediana.
+- Estandarización mediante StandardScaler.
+- Imputación categórica con el valor sin_dato.
+- Codificación mediante OneHotEncoder.
+- Manejo de categorías desconocidas con handle_unknown=ignore.
+
+Cada pipeline se ajusta exclusivamente con los datos de
+entrenamiento del corte correspondiente.
+
+## 6. Modelos e hiperparámetros
+
+Se comparan tres tipos de modelos y ocho configuraciones.
+
+| Modelo | Hiperparámetros | Configuraciones |
+|---|---|---:|
+| DummyClassifier | strategy=most_frequent | 1 |
+| LogisticRegression | C=0.1, 1, 10; max_iter=1000 | 3 |
+| RandomForestClassifier | 80 árboles; profundidad=10,20; hoja mínima=2,10 | 4 |
+
+Se utiliza random_state=42 en los modelos que lo admiten.
+
+DummyClassifier proporciona una referencia basada en la clase
+mayoritaria del entrenamiento.
+
+La regresión logística ofrece eficiencia computacional y
+una referencia lineal interpretable.
+
+Random Forest permite representar relaciones no lineales
+e interacciones entre características, aunque implica
+un mayor costo computacional.
+
+## 7. Métricas y selección del modelo
+
+La métrica principal es F1-score de la clase positiva,
+porque combina precisión y sensibilidad de los cierres rápidos.
+
+También se reportan:
+
+- Accuracy.
+- Precision.
+- Recall.
+- Balanced accuracy.
+- Matriz de confusión.
+
+Balanced accuracy complementa F1 al considerar el rendimiento
+sobre ambas clases.
+
+La selección se realiza mediante el F1 promedio de los tres
+cortes de validación. En caso de empate exacto se conserva
+el orden alfabético de los identificadores de modelo.
+
+El modelo ganador se vuelve a entrenar con los datos elegibles
+anteriores al bloque final y se evalúa sobre dicho bloque.
+
+## 8. Resultados de validación
+
+### F1 promedio por configuración
+
+| Modelo | Enero | Diciembre y enero |
+|---|---:|---:|
+| Logistic C=10 | 0.869089 | 0.873333 |
+| Logistic C=1 | 0.868381 | 0.873168 |
+| Logistic C=0.1 | 0.864112 | 0.870726 |
+| RF depth=20 leaf=10 | 0.855233 | 0.861288 |
+| RF depth=20 leaf=2 | 0.854785 | 0.858478 |
+| RF depth=10 leaf=2 | 0.847508 | 0.838941 |
+| RF depth=10 leaf=10 | 0.836127 | 0.838062 |
+| Dummy | 0.691010 | 0.691010 |
+
+La regresión logística con C=10 obtiene el mayor F1 promedio
+en ambos experimentos.
+
+### F1 del modelo ganador por corte
+
+| Corte | Enero | Diciembre y enero |
+|---|---:|---:|
+| Fold 1 | 0.927064 | 0.929721 |
+| Fold 2 | 0.866838 | 0.876486 |
+| Fold 3 | 0.813364 | 0.813793 |
+| Promedio | 0.869089 | 0.873333 |
+
+El rendimiento varía entre cortes, lo que evidencia la
+importancia de evaluar el modelo en diferentes periodos.
+
+Las métricas completas de las ocho configuraciones
+se encuentran en los siguientes archivos:
+
+- [Validación de enero](results/2025-01-01_2025-02-01/validation.csv)
+- [Validación ampliada](results/2024-12-01_2025-02-01/validation.csv)
+- [Ranking de enero](results/2025-01-01_2025-02-01/ranking.csv)
+- [Ranking ampliado](results/2024-12-01_2025-02-01/ranking.csv)
+
+## 9. Resultados de prueba final
+
+Ambos modelos se evalúan sobre las mismas 6,311 solicitudes
+registradas entre el 25 y el 31 de enero de 2025.
+
+| Métrica | Enero | Diciembre y enero | Diferencia (pp) |
+|---|---:|---:|---:|
+| Accuracy | 86.20% | 86.37% | +0.174 |
+| Precision | 92.39% | 92.63% | +0.235 |
+| Recall | 82.78% | 82.86% | +0.083 |
+| F1 | 87.32% | 87.47% | +0.151 |
+| Balanced accuracy | 86.79% | 86.98% | +0.190 |
+
+Las diferencias se expresan en puntos porcentuales y
+se calculan antes de redondear.
+
+### Matriz de confusión: enero
+
+| Clase real / predicción | Predicción 0 | Predicción 1 |
+|---|---:|---:|
+| Real 0 | 2,440 | 247 |
+| Real 1 | 624 | 3,000 |
+
+### Matriz de confusión: diciembre y enero
+
+| Clase real / predicción | Predicción 0 | Predicción 1 |
+|---|---:|---:|
+| Real 0 | 2,448 | 239 |
+| Real 1 | 621 | 3,003 |
+
+### Interpretación de los errores
+
+- Verdadero positivo: identifica correctamente un cierre rápido.
+- Verdadero negativo: identifica correctamente una solicitud
+  que no se cierra en menos de 24 horas.
+- Falso positivo: anticipa un cierre rápido que no ocurre.
+- Falso negativo: anticipa una demora aunque la solicitud
+  se cierra en menos de 24 horas.
+
+El periodo ampliado reduce los errores de 871 a 860,
+obteniendo 11 aciertos adicionales.
+
+## 10. Comparación de periodos y conclusiones
+
+La ampliación del periodo de consulta incrementó el conjunto
+de datos en 31,458 solicitudes, aproximadamente un 90.4%.
+
+La regresión logística con C=10 fue el modelo seleccionado
+en ambos experimentos.
+
+El F1 promedio de validación aumentó de 0.869089 a 0.873333,
+mientras que el F1 de prueba final aumentó de 0.873235
+a 0.874745.
+
+Aunque incorporar información histórica adicional produjo
+una mejora en las cinco métricas finales, su magnitud fue pequeña.
+
+Los resultados muestran que aumentar la cantidad de datos
+no garantiza una mejora proporcional del rendimiento.
+
+No se afirma significancia estadística, debido a que
+no se realizó una prueba inferencial para demostrarla.
+
+La regresión logística representa una alternativa adecuada
+para este problema, al superar al baseline y a las
+configuraciones evaluadas de Random Forest en validación.
+
+## 11. Estructura del repositorio
+
+    NYC311-Temporal-Classification/
+    ├── docs/
+    │   └── validacion_temporal.md
+    ├── src/
+    │   ├── config.py
+    │   ├── io.py
+    │   ├── target.py
+    │   ├── temporal.py
+    │   ├── preprocessor.py
+    │   ├── models.py
+    │   └── evaluation.py
+    ├── tests/
+    │   ├── test_target.py
+    │   ├── test_temporal.py
+    │   ├── test_models.py
+    │   ├── test_evaluation.py
+│   └── test_train.py
+    ├── results/
+    │   ├── 2025-01-01_2025-02-01/
+    │   ├── 2024-12-01_2025-02-01/
+    │   ├── period_comparison.csv
+    │   └── period_differences.csv
+    ├── compare_periods.py
+    ├── train.py
+    ├── requirements.txt
+    ├── LICENSE
+    └── README.md
+
+## 12. Reproducción de los experimentos
+
+Se recomienda Python 3.12.
+
+### Instalación
+
+    git clone https://github.com/Jhon-D-Campos/NYC311-Temporal-Classification.git
+    cd NYC311-Temporal-Classification
+    python -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+
+### Experimento de enero
+
+    NYC311_START_DATE=2025-01-01 NYC311_END_DATE=2025-02-01 python train.py
+
+### Experimento ampliado
+
+    NYC311_START_DATE=2024-12-01 NYC311_END_DATE=2025-02-01 python train.py
+
+### Ejecutar y comparar ambos experimentos
+
+    python -u compare_periods.py
+
+La descarga se realiza automáticamente desde la API.
+Los datos se almacenan en una caché local dentro de src/data/.
+
+Los archivos de resultados se guardan por separado para
+evitar que un experimento sobrescriba al otro.
+
+## 13. Pruebas y calidad del código
+
+Se implementaron 50 pruebas unitarias:
+
+| Módulo | Pruebas aprobadas |
+|---|---:|
+| Variable objetivo | 6 |
+| Validación temporal | 23 |
+| Modelos | 8 |
+| Evaluación | 11 |
+| Madurez de validación | 2 |
+| Total | 50 |
+
+### Ejecutar pruebas
+
+    python -m pytest tests/ -v
+
+### Verificar estilo y formato
+
+    python -m pip install ruff
+    ruff check .
+    ruff format --check .
+
+Resultados de la verificación final:
+
+- 50 pruebas aprobadas.
+- Cero errores de Ruff.
+- 17 archivos correctamente formateados.
+- Sin dependencias incompatibles detectadas por pip check.
+
+## 14. Limitaciones
+
+- El subconjunto de identificadores terminados en 0 no
+  garantiza representatividad de todas las solicitudes.
+- La API histórica no garantiza que las características
+  categóricas permanezcan idénticas a las del registro inicial.
+- Los resultados corresponden a periodos históricos específicos
+  y no garantizan el mismo rendimiento en fechas futuras.
+- Se observaron advertencias de deprecación relacionadas
+  con operaciones temporales de Pandas y NumPy.
+  Estas no impidieron ejecutar las pruebas ni los experimentos.
+- Los datos de la API pueden actualizarse posteriormente,
+  por lo que se recomienda conservar las cachés originales.
+
+## 15. Contribuciones
+
+El desarrollo se organizó mediante ramas de funcionalidad
+y Pull Requests hacia develop.
+
+| Integrante | Contribución | Commit |
 |---|---|---|
-| Pendiente | Datos y target | Pendiente |
-| Pendiente | Validación temporal | Pendiente |
-| Pendiente | Modelos | Pendiente |
-| Pendiente | Evaluación e informe | Pendiente |
+| Jhonatan Enrique Díaz Campos | Datos y target | ceaa50b |
+| Elias Israel Sierra Rangel | Validación temporal y pruebas | a20fdee |
+| Osmar Adrián Delgado Camacho | Modelos y preprocesamiento | 81f270c |
+| Jhonatan Enrique Díaz Campos | Evaluación y pruebas | 0a324b5 |
+| Jhonatan Enrique Díaz Campos | Comparación de periodos | f30e043 |
+| Jhonatan Enrique Díaz Campos | Integración de resultados | 2cbe460 |
 
-Registrar autores y hashes reales, y declarar asistencia de IA según reglas del curso.
+Las contribuciones se documentan de acuerdo con el historial
+real de Git.
+
+## 16. Documentación complementaria
+
+- [Diseño de validación temporal](docs/validacion_temporal.md)
+- [Reproducibilidad de los experimentos](docs/reproducibilidad.md)
+- [Comparación de periodos](results/period_comparison.csv)
+- [Diferencias entre métricas](results/period_differences.csv)
