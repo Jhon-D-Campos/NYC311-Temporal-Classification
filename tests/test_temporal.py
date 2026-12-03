@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.temporal import LABEL_HORIZON, splits
+from src.temporal import LABEL_HORIZON, N_FOLDS, TEST_DAYS, VALID_DAYS, splits
 
 
 @pytest.fixture
@@ -91,3 +91,60 @@ def test_usa_label_ready_si_existe(df_enero):
     for _, train, _, a, _ in splits(df):
         assert train["label_ready"].max() <= a
         assert train["created_date"].max() == a - pd.Timedelta(hours=48)
+
+
+# --------------------------------------------------------------- Ventanas
+
+def test_numero_y_tamano_de_las_ventanas(df_enero):
+    cortes = list(splits(df_enero))
+    assert len(cortes) == N_FOLDS + 1
+    for nombre, _, _, a, b in cortes:
+        dias = TEST_DAYS if nombre == "test" else VALID_DAYS
+        assert b - a == pd.Timedelta(days=dias)
+
+
+def test_ventana_expansiva_crece(df_enero):
+    cortes = list(splits(df_enero))
+    inicios = {train["created_date"].min() for _, train, _, _, _ in cortes}
+    tamanos = [len(train) for _, train, _, _, _ in cortes]
+    assert len(inicios) == 1
+    assert tamanos == sorted(tamanos) and len(set(tamanos)) == len(tamanos)
+
+
+def test_ventana_deslizante_tamano_fijo(df_enero):
+    cortes = list(splits(df_enero, train_days=7))
+    for _, train, _, a, _ in cortes:
+        assert train["created_date"].min() >= a - pd.Timedelta(days=7)
+    assert len({len(train) for _, train, _, _, _ in cortes}) == 1
+
+
+# -------------------------------------------------------- Errores y aviso
+
+@pytest.mark.parametrize("columna", ["created_date", "P_24h"])
+def test_error_si_falta_columna(df_enero, columna):
+    with pytest.raises(ValueError, match="Falta la columna"):
+        list(splits(df_enero.drop(columns=columna)))
+
+
+def test_error_si_la_fecha_es_texto(df_enero):
+    df_enero["created_date"] = df_enero["created_date"].astype(str)
+    with pytest.raises(ValueError, match="tipo fecha"):
+        list(splits(df_enero))
+
+
+def test_error_si_no_hay_historia(df_enero):
+    with pytest.raises(ValueError, match="No hay datos anteriores"):
+        list(splits(df_enero, valid_days=10))
+
+
+def test_error_si_entrenamiento_tiene_una_clase(df_enero):
+    df_enero["P_24h"] = 0
+    with pytest.raises(ValueError, match="insuficiente"):
+        list(splits(df_enero))
+
+
+def test_aviso_si_validacion_tiene_una_clase(df_enero):
+    df_enero.loc[df_enero["created_date"] >= "2025-01-10", "P_24h"] = 1
+    with pytest.warns(UserWarning, match="una sola clase"):
+        cortes = list(splits(df_enero))
+    assert len(cortes) == N_FOLDS + 1
