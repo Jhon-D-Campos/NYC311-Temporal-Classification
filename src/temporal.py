@@ -98,3 +98,27 @@ def splits(df, cuts=None, test_days=TEST_DAYS, valid_days=VALID_DAYS,
                           "algunas métricas no serán informativas.")
 
         yield name, train, valid, a, b
+
+
+def cuts_summary(df, **kwargs):
+    """
+    Resume cada corte: fechas, número de solicitudes y % de P_24h = 1.
+
+    Acepta los mismos parámetros opcionales que splits (cuts, train_days, ...).
+
+    Returns: DataFrame con una fila por corte.
+    """
+    rows = []
+    for name, train, valid, a, b in splits(df, **kwargs):
+        rows.append({
+            "cut": name,
+            "train_start": train["created_date"].min(),
+            "train_end": train["created_date"].max(),
+            "train_n": len(train),
+            "train_pct_p24h": round(train["P_24h"].mean() * 100, 1),
+            "valid_start": a,
+            "valid_end_exclusive": b,
+            "valid_n": len(valid),
+            "valid_pct_p24h": round(valid["P_24h"].mean() * 100, 1),
+        })
+    return pd.DataFrame(rows)
