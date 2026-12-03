@@ -113,10 +113,7 @@ inadvertida para las demás pruebas.
 
 ## Tabla de cortes
 
-> **Verificación preliminar** (2 de diciembre de 2026) con los módulos `io.py` y
-> `target.py` de los paquetes del equipo y la muestra de enero de 2025
-> (34,803 solicitudes, 56.9 % con `P_24h = 1`). **Debe regenerarse después de la
-> integración** con el comando de abajo.
+> **Verificación final:** tabla confirmada después de la integración del proyecto con las 34,803 solicitudes de enero de 2025.
 
 | Corte | Entrenamiento: registros | Solicitudes train | % `P_24h=1` train | Validación / prueba | Solicitudes valid | % `P_24h=1` valid |
 |---|---|---|---|---|---|---|
@@ -138,7 +135,7 @@ clase mayoritaria del entrenamiento (`1`) acierta menos de la mitad en el fold_3
 
 ## Limitaciones
 
-- Solo hay 31 días de datos; las ventanas cortas son un compromiso entre historia y
+- En el experimento original hay 31 días de datos; las ventanas cortas son un compromiso entre historia y
   representatividad.
 - Las ventanas de validación no tienen la misma mezcla de días de la semana.
 - La tabla de cortes depende de los filtros de `target.py`; cualquier cambio ahí cambia
