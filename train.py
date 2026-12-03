@@ -1,11 +1,28 @@
 import pandas as pd
 from sklearn.base import clone
-from src.models import candidates
 
 from src.config import CAT_FEATURES, NUM_FEATURES, RESULTS_DIR, TARGET
 from src.evaluation import confusion_table, metrics
 from src.io import Dataset
+from src.models import candidates
 from src.temporal import splits
+
+
+def mature_validation_cuts(cuts):
+    """Keep validation labels available before final testing."""
+    test_start = cuts[-1][3]
+
+    # Only use validation labels available before final testing.
+    return [
+        (
+            name,
+            tr,
+            va if name == "test" else va.loc[va["label_ready"] <= test_start],
+            a,
+            b,
+        )
+        for name, tr, va, a, b in cuts
+    ]
 
 
 def train():
@@ -15,6 +32,7 @@ def train():
         df[CAT_FEATURES].astype(object).where(df[CAT_FEATURES].notna(), float("nan"))
     )
     cuts = list(splits(df))
+    cuts = mature_validation_cuts(cuts)
     models = dict(candidates())
     rows = []
     sizes = []

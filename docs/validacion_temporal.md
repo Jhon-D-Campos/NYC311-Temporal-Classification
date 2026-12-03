@@ -140,3 +140,20 @@ clase mayoritaria del entrenamiento (`1`) acierta menos de la mitad en el fold_3
 - Las ventanas de validación no tienen la misma mezcla de días de la semana.
 - La tabla de cortes depende de los filtros de `target.py`; cualquier cambio ahí cambia
   los tamaños.
+
+## Control adicional durante la selección de modelos
+
+El módulo temporal genera 6,011 solicitudes en fold_3.
+Sin embargo, train.py aplica un filtro adicional para
+utilizar únicamente etiquetas maduras al inicio de la
+prueba final, el 25 de enero de 2025.
+
+| Corte | Validación original | Excluidas | Validación efectiva |
+|---|---:|---:|---:|
+| fold_1 | 6,053 | 0 | 6,053 |
+| fold_2 | 4,549 | 0 | 4,549 |
+| fold_3 | 6,011 | 1,220 | 4,791 |
+| test | 6,311 | 0 | 6,311 |
+
+La corrección se aplica en ambos experimentos y no modifica
+los conjuntos de entrenamiento ni la prueba final.

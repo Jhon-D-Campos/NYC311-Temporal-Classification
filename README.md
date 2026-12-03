@@ -1,7 +1,7 @@
 # NYC 311 — Clasificación temporal de solicitudes
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
-![Tests](https://img.shields.io/badge/tests-48_passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-50_passed-brightgreen)
 ![Ruff](https://img.shields.io/badge/Ruff-passed-brightgreen)
 ![ML](https://img.shields.io/badge/Machine-Learning-orange)
 
@@ -99,7 +99,7 @@ Los intervalos incluyen el inicio y excluyen el final.
 |---|---|---|---:|---:|---:|
 | Fold 1 | 2025-01-10 | 2025-01-15 | 10,374 | 41,832 | 6,053 |
 | Fold 2 | 2025-01-15 | 2025-01-20 | 16,917 | 48,375 | 4,549 |
-| Fold 3 | 2025-01-20 | 2025-01-25 | 21,702 | 53,160 | 6,011 |
+| Fold 3 | 2025-01-20 | 2025-01-25 | 21,702 | 53,160 | 4,791 |
 | Test | 2025-01-25 | 2025-02-01 | 27,272 | 58,730 | 6,311 |
 
 El entrenamiento comienza el 1 de enero de 2025 para el
@@ -114,6 +114,24 @@ históricas adicionales bajo condiciones de evaluación equivalentes.
 
 El bloque final de prueba no se utiliza para seleccionar modelos
 ni hiperparámetros.
+
+
+### Madurez de etiquetas para la selección de hiperparámetros
+
+Además del embargo aplicado al entrenamiento de cada corte,
+se exige que las etiquetas de validación estén disponibles
+al inicio del bloque de prueba final (25 de enero de 2025).
+
+En el tercer corte se excluyen 1,220 solicitudes cuyas
+etiquetas todavía no habían madurado en esa fecha.
+
+Por tanto, el tercer corte conserva 4,791 solicitudes
+elegibles de las 6,011 originales. Los intervalos temporales
+se mantienen, pero el conjunto efectivo de validación
+se reduce.
+
+Esta condición se aplica a ambos experimentos.
+Los conjuntos de entrenamiento y prueba permanecen intactos.
 
 ## 5. Preprocesamiento
 
@@ -179,14 +197,14 @@ anteriores al bloque final y se evalúa sobre dicho bloque.
 
 | Modelo | Enero | Diciembre y enero |
 |---|---:|---:|
-| Logistic C=10 | 0.880309 | 0.884394 |
-| Logistic C=1 | 0.879361 | 0.884342 |
-| Logistic C=0.1 | 0.875482 | 0.882135 |
-| RF depth=20 leaf=10 | 0.867138 | 0.871898 |
-| RF depth=20 leaf=2 | 0.865079 | 0.868379 |
-| RF depth=10 leaf=2 | 0.859313 | 0.852217 |
-| RF depth=10 leaf=10 | 0.850147 | 0.851180 |
-| Dummy | 0.702629 | 0.702629 |
+| Logistic C=10 | 0.869089 | 0.873333 |
+| Logistic C=1 | 0.868381 | 0.873168 |
+| Logistic C=0.1 | 0.864112 | 0.870726 |
+| RF depth=20 leaf=10 | 0.855233 | 0.861288 |
+| RF depth=20 leaf=2 | 0.854785 | 0.858478 |
+| RF depth=10 leaf=2 | 0.847508 | 0.838941 |
+| RF depth=10 leaf=10 | 0.836127 | 0.838062 |
+| Dummy | 0.691010 | 0.691010 |
 
 La regresión logística con C=10 obtiene el mayor F1 promedio
 en ambos experimentos.
@@ -197,8 +215,8 @@ en ambos experimentos.
 |---|---:|---:|
 | Fold 1 | 0.927064 | 0.929721 |
 | Fold 2 | 0.866838 | 0.876486 |
-| Fold 3 | 0.847025 | 0.846977 |
-| Promedio | 0.880309 | 0.884394 |
+| Fold 3 | 0.813364 | 0.813793 |
+| Promedio | 0.869089 | 0.873333 |
 
 El rendimiento varía entre cortes, lo que evidencia la
 importancia de evaluar el modelo en diferentes periodos.
@@ -261,7 +279,7 @@ de datos en 31,458 solicitudes, aproximadamente un 90.4%.
 La regresión logística con C=10 fue el modelo seleccionado
 en ambos experimentos.
 
-El F1 promedio de validación aumentó de 0.880309 a 0.884394,
+El F1 promedio de validación aumentó de 0.869089 a 0.873333,
 mientras que el F1 de prueba final aumentó de 0.873235
 a 0.874745.
 
@@ -295,7 +313,8 @@ configuraciones evaluadas de Random Forest en validación.
     │   ├── test_target.py
     │   ├── test_temporal.py
     │   ├── test_models.py
-    │   └── test_evaluation.py
+    │   ├── test_evaluation.py
+│   └── test_train.py
     ├── results/
     │   ├── 2025-01-01_2025-02-01/
     │   ├── 2024-12-01_2025-02-01/
@@ -339,7 +358,7 @@ evitar que un experimento sobrescriba al otro.
 
 ## 13. Pruebas y calidad del código
 
-Se implementaron 48 pruebas unitarias:
+Se implementaron 50 pruebas unitarias:
 
 | Módulo | Pruebas aprobadas |
 |---|---:|
@@ -347,7 +366,8 @@ Se implementaron 48 pruebas unitarias:
 | Validación temporal | 23 |
 | Modelos | 8 |
 | Evaluación | 11 |
-| Total | 48 |
+| Madurez de validación | 2 |
+| Total | 50 |
 
 ### Ejecutar pruebas
 
@@ -361,9 +381,9 @@ Se implementaron 48 pruebas unitarias:
 
 Resultados de la verificación final:
 
-- 48 pruebas aprobadas.
+- 50 pruebas aprobadas.
 - Cero errores de Ruff.
-- 16 archivos correctamente formateados.
+- 17 archivos correctamente formateados.
 - Sin dependencias incompatibles detectadas por pip check.
 
 ## 14. Limitaciones
