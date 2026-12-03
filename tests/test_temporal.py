@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.temporal import LABEL_HORIZON, N_FOLDS, TEST_DAYS, VALID_DAYS, splits
+from src.temporal import LABEL_HORIZON, N_FOLDS, TEST_DAYS, VALID_DAYS, cuts_summary, splits
 
 
 @pytest.fixture
@@ -148,3 +148,45 @@ def test_aviso_si_validacion_tiene_una_clase(df_enero):
     with pytest.warns(UserWarning, match="una sola clase"):
         cortes = list(splits(df_enero))
     assert len(cortes) == N_FOLDS + 1
+
+
+# ---------------------------------------------------------- Compatibilidad
+
+def test_contrato_con_train_py(df_enero):
+    cortes = list(splits(df_enero))
+    nombres = [f"fold_{i}" for i in range(1, N_FOLDS + 1)] + ["test"]
+    assert [corte[0] for corte in cortes] == nombres
+    for nombre, train, valid, a, b in cortes:
+        assert isinstance(nombre, str)
+        assert isinstance(train, pd.DataFrame) and isinstance(valid, pd.DataFrame)
+        assert isinstance(a, pd.Timestamp) and isinstance(b, pd.Timestamp)
+        assert list(train.columns) == list(df_enero.columns)
+        assert list(valid.columns) == list(df_enero.columns)
+
+
+def test_equivalente_al_modulo_original(df_enero):
+    df = df_enero.copy()
+    df["label_ready"] = df["created_date"] + pd.Timedelta(hours=24)
+    fechas_originales = [("fold_1", "2025-01-09", "2025-01-14"),
+                         ("fold_2", "2025-01-14", "2025-01-19"),
+                         ("fold_3", "2025-01-19", "2025-01-25"),
+                         ("test", "2025-01-25", "2025-02-01")]
+    for name, train, valid, a, b in splits(df, cuts=fechas_originales):
+        # Reglas del temporal.py original del paquete
+        train_original = df.loc[(df.created_date < a) & (df.label_ready <= a)]
+        valid_original = df.loc[(df.created_date >= a) & (df.created_date < b)]
+        assert train.index.equals(train_original.index)
+        assert valid.index.equals(valid_original.index)
+
+
+def test_resumen_coincide_con_splits(df_enero):
+    resumen = cuts_summary(df_enero)
+    cortes = list(splits(df_enero))
+    assert len(resumen) == len(cortes)
+    for fila, (nombre, train, valid, a, b) in zip(resumen.itertuples(), cortes):
+        assert fila.cut == nombre
+        assert fila.train_n == len(train)
+        assert fila.valid_n == len(valid)
+        assert fila.valid_start == a
+        assert fila.valid_end_exclusive == b
+        assert fila.train_end == a - LABEL_HORIZON
