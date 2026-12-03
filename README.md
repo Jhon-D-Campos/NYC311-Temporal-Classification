@@ -417,9 +417,103 @@ y Pull Requests hacia develop.
 Las contribuciones se documentan de acuerdo con el historial
 real de Git.
 
+### Distribución original de responsabilidades
+
+| Integrante | Parte asignada |
+|---|---|
+| Yuli del Carmen Gutiérrez Rodríguez | Parte 1: ingesta de datos y construcción del target |
+| Elias Israel Sierra Rangel | Parte 2: validación temporal |
+| Osmar Adrián Delgado Camacho | Parte 3: modelos y preprocesamiento |
+| Jhonatan Enrique Díaz Campos | Parte 4: evaluación e integración |
+
+La distribución de responsabilidades corresponde a la
+organización original del equipo. La tabla de commits
+documenta las contribuciones registradas en Git.
+
 ## 16. Documentación complementaria
 
 - [Diseño de validación temporal](docs/validacion_temporal.md)
 - [Reproducibilidad de los experimentos](docs/reproducibilidad.md)
 - [Comparación de periodos](results/period_comparison.csv)
 - [Diferencias entre métricas](results/period_differences.csv)
+
+## 17. Métricas detalladas por corte temporal
+
+Resultados de las ocho configuraciones evaluadas
+en los tres cortes temporales de cada experimento.
+
+### Enero de 2025
+
+| Corte | Modelo | Accuracy | Precision | Recall | F1 | Balanced accuracy |
+|---|---|---:|---:|---:|---:|---:|
+| fold_1 | dummy | 0.647613 | 0.647613 | 1.000000 | 0.786123 | 0.500000 |
+| fold_1 | logistic_C=0.1 | 0.905006 | 0.953375 | 0.897194 | 0.924432 | 0.908278 |
+| fold_1 | logistic_C=1 | 0.905832 | 0.946429 | 0.905867 | 0.925704 | 0.905817 |
+| fold_1 | logistic_C=10 | 0.907484 | 0.947046 | 0.907908 | 0.927064 | 0.907306 |
+| fold_1 | rf_depth=10_leaf=2 | 0.896745 | 0.969240 | 0.868112 | 0.915893 | 0.908740 |
+| fold_1 | rf_depth=10_leaf=10 | 0.891954 | 0.969253 | 0.860459 | 0.911622 | 0.905148 |
+| fold_1 | rf_depth=20_leaf=2 | 0.872956 | 0.953121 | 0.845408 | 0.896039 | 0.884495 |
+| fold_1 | rf_depth=20_leaf=10 | 0.898067 | 0.968511 | 0.870918 | 0.917126 | 0.909439 |
+| fold_2 | dummy | 0.545395 | 0.545395 | 1.000000 | 0.705832 | 0.500000 |
+| fold_2 | logistic_C=0.1 | 0.858430 | 0.927806 | 0.802902 | 0.860847 | 0.863975 |
+| fold_2 | logistic_C=1 | 0.863486 | 0.927390 | 0.813382 | 0.866652 | 0.868490 |
+| fold_2 | logistic_C=10 | 0.863706 | 0.927816 | 0.813382 | 0.866838 | 0.868731 |
+| fold_2 | rf_depth=10_leaf=2 | 0.849637 | 0.936801 | 0.776703 | 0.849273 | 0.856920 |
+| fold_2 | rf_depth=10_leaf=10 | 0.846120 | 0.912842 | 0.793632 | 0.849073 | 0.851361 |
+| fold_2 | rf_depth=20_leaf=2 | 0.864366 | 0.926740 | 0.815800 | 0.867738 | 0.869215 |
+| fold_2 | rf_depth=20_leaf=10 | 0.858650 | 0.923112 | 0.808142 | 0.861810 | 0.863694 |
+| fold_3 | dummy | 0.409518 | 0.409518 | 1.000000 | 0.581075 | 0.500000 |
+| fold_3 | logistic_C=0.1 | 0.860781 | 0.933110 | 0.711009 | 0.807058 | 0.837830 |
+| fold_3 | logistic_C=1 | 0.864329 | 0.934437 | 0.719164 | 0.812788 | 0.842085 |
+| fold_3 | logistic_C=10 | 0.864746 | 0.935099 | 0.719674 | 0.813364 | 0.842516 |
+| fold_3 | rf_depth=10_leaf=2 | 0.839908 | 0.902900 | 0.682467 | 0.777358 | 0.815783 |
+| fold_3 | rf_depth=10_leaf=10 | 0.817992 | 0.864793 | 0.658512 | 0.747685 | 0.793554 |
+| fold_3 | rf_depth=20_leaf=2 | 0.855771 | 0.922821 | 0.706932 | 0.800577 | 0.832964 |
+| fold_3 | rf_depth=20_leaf=10 | 0.845335 | 0.903503 | 0.696738 | 0.786763 | 0.822565 |
+
+### Diciembre de 2024 y enero de 2025
+
+| Corte | Modelo | Accuracy | Precision | Recall | F1 | Balanced accuracy |
+|---|---|---:|---:|---:|---:|---:|
+| fold_1 | dummy | 0.647613 | 0.647613 | 1.000000 | 0.786123 | 0.500000 |
+| fold_1 | logistic_C=0.1 | 0.910127 | 0.957949 | 0.900765 | 0.928478 | 0.914049 |
+| fold_1 | logistic_C=1 | 0.911284 | 0.955316 | 0.905357 | 0.929666 | 0.913766 |
+| fold_1 | logistic_C=10 | 0.911284 | 0.954582 | 0.906122 | 0.929721 | 0.913446 |
+| fold_1 | rf_depth=10_leaf=2 | 0.900876 | 0.971323 | 0.872704 | 0.919377 | 0.912676 |
+| fold_1 | rf_depth=10_leaf=10 | 0.894598 | 0.977312 | 0.857143 | 0.913292 | 0.910287 |
+| fold_1 | rf_depth=20_leaf=2 | 0.881216 | 0.970044 | 0.842602 | 0.901843 | 0.897391 |
+| fold_1 | rf_depth=20_leaf=10 | 0.901371 | 0.975122 | 0.869898 | 0.919509 | 0.914555 |
+| fold_2 | dummy | 0.545395 | 0.545395 | 1.000000 | 0.705832 | 0.500000 |
+| fold_2 | logistic_C=0.1 | 0.869202 | 0.927083 | 0.825071 | 0.873107 | 0.873609 |
+| fold_2 | logistic_C=1 | 0.872280 | 0.926391 | 0.831923 | 0.876619 | 0.876309 |
+| fold_2 | logistic_C=10 | 0.872060 | 0.925594 | 0.832326 | 0.876486 | 0.876027 |
+| fold_2 | rf_depth=10_leaf=2 | 0.843922 | 0.957150 | 0.747279 | 0.839294 | 0.853572 |
+| fold_2 | rf_depth=10_leaf=10 | 0.845241 | 0.954476 | 0.752116 | 0.841298 | 0.854540 |
+| fold_2 | rf_depth=20_leaf=2 | 0.867004 | 0.947947 | 0.800081 | 0.867760 | 0.873686 |
+| fold_2 | rf_depth=20_leaf=10 | 0.863047 | 0.944073 | 0.796050 | 0.863766 | 0.869737 |
+| fold_3 | dummy | 0.409518 | 0.409518 | 1.000000 | 0.581075 | 0.500000 |
+| fold_3 | logistic_C=0.1 | 0.862659 | 0.931217 | 0.717635 | 0.810593 | 0.840436 |
+| fold_3 | logistic_C=1 | 0.864329 | 0.932148 | 0.721203 | 0.813218 | 0.842397 |
+| fold_3 | logistic_C=10 | 0.864746 | 0.932806 | 0.721713 | 0.813793 | 0.842829 |
+| fold_3 | rf_depth=10_leaf=2 | 0.835942 | 0.956522 | 0.627931 | 0.758154 | 0.804068 |
+| fold_3 | rf_depth=10_leaf=10 | 0.836569 | 0.955212 | 0.630479 | 0.759595 | 0.804989 |
+| fold_3 | rf_depth=20_leaf=2 | 0.860989 | 0.941417 | 0.704383 | 0.805831 | 0.836992 |
+| fold_3 | rf_depth=20_leaf=10 | 0.858485 | 0.946453 | 0.693680 | 0.800588 | 0.833231 |
+
+## 18. Declaración de asistencia de inteligencia artificial
+
+Durante el desarrollo del proyecto se utilizó ChatGPT como
+herramienta de asistencia para la planificación, generación
+y revisión de código, resolución de errores, diseño de
+pruebas unitarias, revisión metodológica, interpretación
+de resultados y elaboración de documentación técnica.
+
+Las recomendaciones y los fragmentos de código utilizados
+fueron sometidos a comprobaciones mediante ejecuciones
+locales, pruebas unitarias y herramientas de calidad.
+
+Los resultados numéricos presentados corresponden a
+ejecuciones reales de los experimentos.
+
+Las contribuciones individuales se documentan mediante
+el historial de commits y Pull Requests del repositorio.
