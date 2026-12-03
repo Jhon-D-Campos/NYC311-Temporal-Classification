@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+src/data/
+
+# Local API cache
+src/data/
